@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>清洁值日表</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f5f6f8;
+            padding: 30px 16px;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 28px 20px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 6px;
+            color: #2c3e50;
+            letter-spacing: 4px;
+        }
+        .week-info {
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+        .btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn-reset {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .btn-reset:hover {
+            background: #c0392b;
+        }
+        .btn-prev, .btn-next {
+            background: #ecf0f1;
+            color: #555;
+        }
+        .btn-prev:hover, .btn-next:hover {
+            background: #d5dbdb;
+        }
+        .btn-refresh {
+            background: #3498db;
+            color: #fff;
+        }
+        .btn-refresh:hover {
+            background: #2980b9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 10px 4px;
+            text-align: center;
+        }
+        th {
+            background: #34495e;
+            color: #fff;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .day-col { width: 100px; }
+        .task-col { width: 64px; }
+        .person-col { width: 78px; }
+        .check-cell {
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+            position: relative;
+            min-height: 36px;
+        }
+        .check-cell:hover {
+            background: #f0f0f0;
+        }
+        .check-cell.checked {
+            background: #d5f5e3;
+        }
+        .check-cell.checked::after {
+            content: '✓';
+            color: #27ae60;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .check-cell.unchecked::after {
+            content: '·';
+            color: #ccc;
+            font-size: 24px;
+        }
+        .check-cell.loading::after {
+            content: '...';
+            color: #aaa;
+            font-size: 14px;
+        }
+        .liu {
+            background: #e8f6f3;
+            color: #1e8449;
+            font-weight: 600;
+        }
+        .wang {
+            background: #fef5e7;
+            color: #b7950b;
+            font-weight: 600;
+        }
+        .rest-row td {
+            background: #fdf2f2;
+        }
+        .rest-row .person-cell {
+            color: #c0392b;
+            font-weight: 600;
+        }
+        .today-row td {
+            border-top: 3px solid #3498db;
+            border-bottom: 3px solid #3498db;
+        }
+        .today-badge {
+            display: inline-block;
+            background: #3498db;
+            color: #fff;
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .progress-bar {
+            margin-top: 16px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+        .progress-text {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            line-height: 20px;
+            font-size: 12px;
+            color: #555;
+            font-weight: 600;
+        }
+        .notes {
+            margin-top: 20px;
+            padding: 14px 18px;
+            background: #f8f9fa;
+            border-left: 4px solid #3498db;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.8;
+            color: #555;
+        }
+        .notes-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 6px;
+        }
+        .notes ol {
+            padding-left: 18px;
+        }
+        .notes li {
+            margin-bottom: 3px;
+        }
+        .legend {
+            margin-top: 14px;
+            display: flex;
+            gap: 18px;
+            justify-content: center;
+            font-size: 12px;
+            color: #666;
+            flex-wrap: wrap;
+        }
+        .legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .confirm-overlay.show {
+            display: flex;
+        }
+        .confirm-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px 28px;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+        .confirm-box p {
+            font-size: 15px;
+            margin-bottom: 18px;
+            color: #333;
+        }
+        .confirm-btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .confirm-btns button {
+            padding: 8px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-cancel {
+            background: #ecf0f1;
+            color: #555;
+        }
+        .btn-confirm {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+        @media (max-width: 600px) {
+            body { padding: 16px 8px; }
+            .container { padding: 16px 12px; }
+            h1 { font-size: 20px; }
+            th, td { padding: 8px 2px; font-size: 12px; }
+            .task-col { width: 50px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>清洁值日表</h1>
+        <p class="week-info" id="weekInfo"></p>
+
+        <div class="btn-row">
+            <button class="btn btn-prev" onclick="changeWeek(-1)">◀ 上一周</button>
+            <button class="btn btn-refresh" onclick="loadWeekData()">↻ 刷新</button>
+            <button class="btn btn-next" onclick="changeWeek(1)">下一周 ▶</button>
+            <button class="btn btn-reset" onclick="showResetConfirm()">重置本周</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th class="day-col">日期 / 星期</th>
+                    <th class="person-col">值班人</th>
+                    <th class="task-col">扫地</th>
+                    <th class="task-col">拖地</th>
+                    <th class="task-col">整理擦桌面</th>
+                    <th class="task-col">洗洗手池</th>
+                    <th class="task-col">洗厕所</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            <div class="progress-text" id="progressText">本周完成 0/30</div>
+        </div>
+
+        <div class="legend">
+            <span><span class="dot" style="background:#d5f5e3;border:1px solid #27ae60;"></span> 已完成</span>
+            <span><span class="dot" style="background:#e8f6f3;border:1px solid #1e8449;"></span> 刘东明</span>
+            <span><span class="dot" style="background:#fef5e7;border:1px solid #b7950b;"></span> 王诗逸</span>
+            <span><span class="dot" style="background:#fdf2f2;border:1px solid #c0392b;"></span> 周日休息</span>
+        </div>
+
+        <div class="notes">
+            <div class="notes-title">注意事项</div>
+            <ol>
+                <li>自己内裤、袜子自己洗；洗完澡后把卫生间拖一下。</li>
+                <li>最后起床的人把窗帘拉开。</li>
+                <li>此表格从 <strong>2026年6月10日</strong> 开始生效，每周循环。</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-box">
+            <p>确定要重置本周所有打卡记录吗？<br>此操作不可撤销！</p>
+            <div class="confirm-btns">
+                <button class="btn-cancel" onclick="hideResetConfirm()">取消</button>
+                <button class="btn-confirm" onclick="doReset()">确认重置</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const TASKS = ['扫地', '拖地', '整理擦桌面', '洗洗手池', '洗厕所'];
+        const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+        const PERSON_ODD = '刘东明';
+        const PERSON_EVEN = '王诗逸';
+
+        let currentWeekOffset = 0;
+        let weekChecks = {}; // 本周打卡数据缓存
+
+        // 获取某周的周一
+        function getMonday(offset) {
+            const now = new Date();
+            const day = now.getDay();
+            const diff = now.getDate() - day + (day === 0 ? -6 : 1) + offset * 7;
+            const monday = new Date(now);
+            monday.setDate(diff);
+            monday.setHours(0, 0, 0, 0);
+            return monday;
+        }
+
+        // 格式化日期
+        function fmtDate(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function fmtShort(d) {
+            return (d.getMonth() + 1) + '/' + d.getDate();
+        }
+
+        // 周标识（周一日期）
+        function getWeekKey(monday) {
+            return fmtDate(monday);
+        }
+
+        // 生成打卡key: weekStart_dayIndex_taskIndex
+        function getCheckKey(dayIndex, taskIndex) {
+            const monday = getMonday(currentWeekOffset);
+            return getWeekKey(monday) + '_' + dayIndex + '_' + taskIndex;
+        }
+
+        // toast提示
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 1500);
+        }
+
+        // 从服务端加载本周数据
+        async function loadWeekData() {
+            const monday = getMonday(currentWeekOffset);
+            const weekStart = getWeekKey(monday);
+            try {
+                const resp = await fetch('/api/checks?weekStart=' + weekStart);
+                const data = await resp.json();
+                weekChecks = data.checks || {};
+            } catch (e) {
+                console.error('加载数据失败', e);
+                weekChecks = {};
+            }
+            renderTable();
+        }
+
+        // 切换打卡
+        async function toggleCheck(dayIndex, taskIndex) {
+            const key = getCheckKey(dayIndex, taskIndex);
+            const cell = document.querySelector(`[data-day="${dayIndex}"][data-task="${taskIndex}"]`);
+            if (!cell) return;
+            cell.className = 'task-col check-cell loading';
+
+            try {
+                const resp = await fetch('/api/check', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key })
+                });
+                const data = await resp.json();
+                if (data.checked) {
+                    weekChecks[key] = true;
+                } else {
+                    delete weekChecks[key];
+                }
+            } catch (e) {
+                console.error('打卡失败', e);
+                showToast('网络错误，请重试');
+            }
+            renderTable();
+        }
+
+        // 重置本周
+        async function doReset() {
+            const monday = getMonday(currentWeekOffset);
+            const weekStart = getWeekKey(monday);
+            try {
+                await fetch('/api/reset', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ weekStart })
+                });
+                weekChecks = {};
+                showToast('已重置');
+            } catch (e) {
+                showToast('重置失败，请重试');
+            }
+            hideResetConfirm();
+            renderTable();
+        }
+
+        // 渲染表格
+        function renderTable() {
+            const monday = getMonday(currentWeekOffset);
+            const sunday = new Date(monday);
+            sunday.setDate(sunday.getDate() + 6);
+
+            const offsetLabel = currentWeekOffset === 0 ? '（本周）' : currentWeekOffset === -1 ? '（上周）' : currentWeekOffset === 1 ? '（下周）' : '';
+            document.getElementById('weekInfo').textContent =
+                fmtShort(monday) + ' — ' + fmtShort(sunday) + ' ' + offsetLabel;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayStr = today.toDateString();
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            let totalChecked = 0;
+            const totalTasks = 30;
+
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(monday);
+                dayDate.setDate(dayDate.getDate() + i);
+                const dayNum = dayDate.getDate();
+                const isSunday = i === 6;
+                const isToday = dayDate.toDateString() === todayStr;
+                const isOdd = dayNum % 2 === 1;
+
+                const tr = document.createElement('tr');
+                if (isSunday) tr.className = 'rest-row';
+                if (isToday) tr.className = (tr.className ? tr.className + ' ' : '') + 'today-row';
+
+                // 日期列
+                const tdDay = document.createElement('td');
+                tdDay.className = 'day-col';
+                tdDay.innerHTML = WEEKDAYS[i] + '<br><span style="font-size:12px;color:#888;">' + fmtShort(dayDate) + '</span>';
+                if (isToday) tdDay.innerHTML += '<span class="today-badge">今天</span>';
+                tr.appendChild(tdDay);
+
+                // 值班人列
+                const tdPerson = document.createElement('td');
+                if (isSunday) {
+                    tdPerson.className = 'person-col person-cell';
+                    tdPerson.textContent = '休息日';
+                } else if (isOdd) {
+                    tdPerson.className = 'person-col liu';
+                    tdPerson.textContent = PERSON_ODD;
+                } else {
+                    tdPerson.className = 'person-col wang';
+                    tdPerson.textContent = PERSON_EVEN;
+                }
+                tr.appendChild(tdPerson);
+
+                // 5个任务列
+                for (let j = 0; j < 5; j++) {
+                    const td = document.createElement('td');
+                    td.className = 'task-col check-cell';
+
+                    if (isSunday) {
+                        td.textContent = '—';
+                        td.style.cursor = 'default';
+                        td.style.color = '#ccc';
+                    } else {
+                        const key = getCheckKey(i, j);
+                        const checked = !!weekChecks[key];
+                        if (checked) {
+                            td.classList.add('checked');
+                            totalChecked++;
+                        } else {
+                            td.classList.add('unchecked');
+                        }
+                        td.dataset.day = i;
+                        td.dataset.task = j;
+                        td.onclick = () => toggleCheck(i, j);
+                    }
+                    tr.appendChild(td);
+                }
+
+                tbody.appendChild(tr);
+            }
+
+            const pct = Math.round(totalChecked / totalTasks * 100);
+            document.getElementById('progressFill').style.width = pct + '%';
+            document.getElementById('progressText').textContent = '本周完成 ' + totalChecked + '/' + totalTasks;
+        }
+
+        // 切换周
+        function changeWeek(dir) {
+            currentWeekOffset += dir;
+            loadWeekData();
+        }
+
+        // 重置确认
+        function showResetConfirm() {
+            document.getElementById('confirmOverlay').classList.add('show');
+        }
+        function hideResetConfirm() {
+            document.getElementById('confirmOverlay').classList.remove('show');
+        }
+
+        document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+            if (e.target === this) hideResetConfirm();
+        });
+
+        // 自动刷新：每30秒拉一次最新数据
+        setInterval(loadWeekData, 30000);
+
+        // 初始化
+        loadWeekData();
+    </script>
+</body>
+</html>
